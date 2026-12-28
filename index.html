@@ -2,8 +2,8 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>可可的檳榔狂熱 50元 — 總成功店音樂遊戲</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>檳榔狂熱 50元 — 總成功店音樂遊戲</title>
 <style>
 /* SECTION: styles */
 :root{
@@ -12,8 +12,8 @@
   --bad:#ff6b6b; --gold:#ffcf3f;
   --f:"Noto Sans TC","PingFang TC","Microsoft JhengHei","微軟正黑體",system-ui,-apple-system,"Segoe UI",sans-serif;
 }
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;padding:0;height:100%}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{margin:0;padding:0;height:100%;overscroll-behavior:none}
 body{
   font-family:var(--f); background:#03100a; color:#eafff2;
   display:flex; align-items:center; justify-content:center;
@@ -270,9 +270,9 @@ input[type=range]{flex:1;min-width:110px;height:26px;accent-color:#3fe07f}
 
   <!-- SECTION: menu -->
   <section id="menu" class="screen">
-    <div class="sign"><b>可可成功總店</b><small>特 選 檳 榔</small></div>
+    <div class="sign"><b>總成功店</b><small>特 選 檳 榔</small></div>
     <h1 class="title">檳榔狂熱 50元</h1>
-    <p class="sub">檳榔下落式音樂遊戲</p>
+    <p class="sub">O2Jam 風・下落式音樂遊戲</p>
     <p class="song">♪ 潮州土狗《50元的檳榔》Official MV　164 秒　167 BPM</p>
 
     <div class="card">
@@ -1046,6 +1046,14 @@ addEventListener('pointerdown', e => {                      // 桌面可用滑�
   const up = () => { laneUp(l); removeEventListener('pointerup', up); };
   addEventListener('pointerup', up);
 });
+
+/* SECTION: zoom-lock */
+// 手機連點兩下或雙指捏合都會讓畫面缩放，缩放後触控座標也會跟著偏移，這裡把缩放手勢一律擋掉。
+document.addEventListener('dblclick', e => e.preventDefault());
+['gesturestart','gesturechange','gestureend'].forEach(t =>
+  document.addEventListener(t, e => e.preventDefault()));           // iOS Safari 捏合縮放
+addEventListener('touchmove', e => { if(e.touches.length > 1) e.preventDefault(); }, {passive:false});
+cv.addEventListener('touchstart', e => { if(e.touches.length > 1) e.preventDefault(); }, {passive:false});
 
 /* SECTION: boot */
 resetLanes(); buildMenu(); resize(); loadAssets(); requestAnimationFrame(frame);
