@@ -127,15 +127,19 @@ input[type=range]{flex:1;min-width:110px;height:26px;accent-color:#3fe07f}
 #jbar{height:4px;margin:6px 10px 0;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
 #jfill{height:100%;width:0;background:linear-gradient(90deg,#4dff88,#ffd23f)}
 #keys{
-  margin-top:auto;display:flex;gap:6px;padding:8px calc(env(safe-area-inset-bottom) + 8px);
+  margin-top:auto;align-self:center;display:flex;gap:0;padding:8px 0;
+  padding-bottom:calc(env(safe-area-inset-bottom) + 8px);
   background:linear-gradient(0deg,rgba(2,10,6,.92),rgba(2,10,6,0));
 }
 #keys .kb{
-  pointer-events:auto;flex:1;min-width:0;height:clamp(56px,13dvh,88px);border-radius:12px;
+  pointer-events:auto;flex:1 1 0;min-width:0;height:clamp(56px,13dvh,88px);border-radius:0;
   border:1px solid rgba(255,255,255,.16);background:rgba(8,28,17,.5);
   display:flex;align-items:flex-end;justify-content:center;padding-bottom:7px;
   font-size:13px;font-weight:800;color:#9fdcb9;letter-spacing:.1em;
 }
+#keys .kb:first-child{border-radius:12px 0 0 12px}
+#keys .kb:last-child{border-radius:0 12px 12px 0}
+#keys .kb + .kb{border-left-color:rgba(255,255,255,.09)}
 #keys .kb.on{background:linear-gradient(180deg,rgba(77,255,136,.55),rgba(77,255,136,.12));color:#fff;border-color:var(--neon)}
 
 /* SECTION: styles-keymap */
@@ -379,6 +383,7 @@ input[type=range]{flex:1;min-width:110px;height:26px;accent-color:#3fe07f}
     <img id="imgChar" data-image="https://workspace-cdn.uzone.com/925d07d5f3b74f00925016afcac4b91e/o/1798453326348-c.png?auth_key=1801045326-0-0-b182b15719021df26aa4120c8b9a559c&amp;ud=ai_claw-pc_cowork-1798453326-4-206-35-ai_claw" alt="最愛吃檳榔的腳色">
     <img id="imgBetel" data-image="https://workspace-cdn.uzone.com/0a1b7a36a81d4e95ae40bea1f457e5a6/o/1798450879481-c.png?auth_key=1801042879-0-0-9c4ff6dbe165b52bcdebd40b3373e07b&amp;ud=ai_claw-pc_cowork-1798450879-4-206-35-ai_claw" alt="檳榔音符">
     <img id="imgDog" data-image="https://workspace-cdn.uzone.com/72d0fe1388e440d0b5ac1f6f26ed88dd/o/1798453328414-c.png?auth_key=1801045328-0-0-1fe41bdabe7879883b63933a656874ca&amp;ud=ai_claw-pc_cowork-1798453328-4-206-35-ai_claw" alt="拉小提琴的狗狗鐵觀音">
+    <img id="imgStone" data-image="https://workspace-cdn.uzone.com/c4069f175d9c44ffae3caf73fcc8b98c/o/1798534649269-c.png?auth_key=1801126649-0-0-7dc37efc435ef179e1dd6e89d54b962a&amp;ud=ai_claw-pc_cowork-1798534649-4-206-35-ai_claw" alt="檳榔石">
   </div>
 
   <audio id="bgm" preload="auto"></audio>
@@ -410,9 +415,10 @@ const keyList = () => set.keys[NK].slice(0, NK);
 const SFX = { P:45, G:85, B:130 };          // 判定窗口（秒）
 const MISS_AT = 0.145;
 const DIFFS = {
-  easy:  { name:'簡單', tag:'100元 / 40粒', stars:'★☆☆', gap:0.42, hold:false, add:false },
-  norm:  { name:'普通', tag:'100元 / 40粒', stars:'★★☆', gap:0.00, hold:true,  add:false },
-  hard:  { name:'困難', tag:'100元 / 26粒', stars:'★★★', gap:0.00, hold:true,  add:true  }
+  easy:  { name:'簡單', tag:'100元 / 40粒', stars:'★☆☆', gap:0.40, hold:false, add:0 },
+  norm:  { name:'普通', tag:'100元 / 40粒', stars:'★★☆', gap:0.00, hold:true,  add:1 },
+  hard:  { name:'困難', tag:'100元 / 26粒', stars:'★★★', gap:0.00, hold:true,  add:2, dbl:0.14 },
+  hell:  { name:'地獄', tag:'200元 / 加料', stars:'★★★★', gap:0.00, hold:true, add:3, dbl:0.30 }
 };
 const LS = 'bb50_setting_v2';
 function defaults(){
@@ -448,11 +454,13 @@ let state='menu', notes=[], idx=0, songDur=CHART.dur;
 let score=0, combo=0, maxCombo=0, hp=70, cnt={P:0,G:0,B:0,M:0}, maxScore=0, failed=false;
 let parts=[], texts=[], laneFlash=[], heldLane=[];
 let holdState=null;                 // {note, lane, endT, nextTick, ok}
-let charB=0, charV=0, charMiss=0, comboPop=0, shake=0, beat=0, lastNow=0, bgReady=false, cdN=0, cdT=0;
+let charB=0, charV=0, charMiss=0, comboPop=0, shake=0, beat=0, lastNow=0, bgReady=false, cdN=0, cdStart=0;
 let capIdx=-1;                      // 正在捕捉按鍵的槽位
 let kickTimer=0;                    // 踢飛動畫層自動收起計時器
-const img = { bg:el('imgBg'), ch:el('imgChar'), bt:el('imgBetel'), dg:el('imgDog') };
-const imgOK = { bg:false, ch:false, bt:false, dg:false };
+const img = { bg:el('imgBg'), ch:el('imgChar'), bt:el('imgBetel'), dg:el('imgDog'), st:el('imgStone') };
+const imgOK = { bg:false, ch:false, bt:false, dg:false, st:false };
+const STONE_LANES = [1, 3, 5];                  // 第 2、4、6 軌道改用檳榔石圖
+const useStone = l => STONE_LANES.indexOf(l) >= 0 && imgOK.st;
 let actx=null;
 
 function resetLanes(){
@@ -470,7 +478,8 @@ function loadAssets(){
     [img.bg, 'bg', () => { bgReady = true; }],
     [img.ch, 'ch', null],
     [img.bt, 'bt', null],
-    [img.dg, 'dg', null]
+    [img.dg, 'dg', null],
+    [img.st, 'st', null]
   ];
   jobs.forEach(([im, key, cb]) => {
     im.onload = () => { imgOK[key] = true; if(cb) cb(); tick('圖'); };
@@ -564,20 +573,52 @@ function build(diff){
     });
   } else list = src;
 
-  if(d.add){                                        // 困難：空檔補半拍音
+  if(d.add){                                        // 補拍：等級越高補越細
     const out = [];
+    const min = d.add >= 3 ? 0.24 : d.add === 2 ? 0.30 : 0.40;
+    const hi  = d.add >= 3 ? 2.4 : 1.6;
     for(let i=0;i<list.length;i++){
       out.push(list[i]);
       const nx = list[i+1];
       const gap = (nx ? nx.t : list[i].t + 3) - list[i].t;
-      if(gap >= 0.40 && gap <= 1.1 && list[i].t > 6){
-        out.push({ t:list[i].t + Math.min(gap/2, 0.42), c:list[i].c + (i % 2 ? .18 : -.18), hold:0, gold:0 });
+      if(gap >= min && gap <= hi && list[i].t > 6){
+        if(d.add >= 3){                             // 地獄：補兩顆（三連音）
+          out.push({ t:list[i].t + gap/3,        c:list[i].c + (i%2 ?  .18 : -.18), hold:0, gold:0 });
+          out.push({ t:list[i].t + gap*2/3,      c:list[i].c + (i%2 ? -.18 :  .18), hold:0, gold:0 });
+        } else {
+          out.push({ t:list[i].t + Math.min(gap/2, 0.42), c:list[i].c + (i % 2 ? .18 : -.18), hold:0, gold:0 });
+        }
       }
     }
     list = out;
   }
   list.sort((a,b) => a.t - b.t);
   remap(list);
+  if(d.dbl){                                        // 和弦：同時兩顆，軌道隨機错開
+    const extra = [];
+    const used = {};                                // 「時間格 → 已佔軌道」，避免兩顆撞在同一格
+    list.forEach(n => {
+      const g = Math.round(n.t / 0.03);
+      (used[g] || (used[g] = []))[n.k] = 1;
+    });
+    let lastChord = -9;
+    list.forEach(n => {
+      if(n.t <= 8 || n.hold || n.chord) return;
+      if(n.t - lastChord < (d.dbl > 0.2 ? 0.85 : 1.25)) return;   // 和弦之間留喘息
+      if(Math.random() >= d.dbl) return;
+      const g = Math.round(n.t / 0.03);
+      let kk = -1;
+      for(let tryn = 0; tryn < NK; tryn++){
+        const c = (n.k + 1 + tryn) % NK;
+        if(!(used[g] && used[g][c])){ kk = c; break; }
+      }
+      if(kk < 0) return;
+      used[g][kk] = 1;
+      extra.push({ t:n.t, c:n.c, k:kk, hold:0, gold:0, chord:1 });
+      lastChord = n.t;
+    });
+    list = list.concat(extra).sort((a,b) => a.t - b.t);
+  }
   for(let i=0;i<list.length;i++){                   // 長音尾巴不與後一個音符重疊
     if(list[i].hold && list[i+1] && list[i].t + list[i].hold > list[i+1].t - 0.02) list[i].hold = 0;
   }
@@ -608,6 +649,7 @@ function resize(){
   playX = (W - playW)/2; laneW = playW/NK;
   judgeY = H - Math.max(96, H*0.16) - 42;
   noteW = laneW*0.78;
+  buildKeyBar();                                          // 尺寸變化後同步按鍵列寬度
 }
 addEventListener('resize', resize);
 
@@ -762,12 +804,15 @@ function draw(now){
       ctx.fillRect(cx - noteW*0.16, ye - 8, noteW*0.32, 8);
     }
     if(n.st === 'M'){ ctx.globalAlpha = .35; }
-    const sz = noteW * (1 + (n.gold?0.06:0) + (n.st && n.st !== 'M' ? Math.max(0, 1-(now-n.t)*8)*0.25 : 0));
+    const sz = noteW * (1 + (n.gold?0.06:0) + (useStone(n.k)?0.08:0) + (n.st && n.st !== 'M' ? Math.max(0, 1-(now-n.t)*8)*0.25 : 0));
+    const stone = useStone(n.k);
     ctx.save();
     ctx.translate(cx, Math.min(y, judgeY));
     ctx.rotate(p*1.9 + n.id*0.7);
     if(n.gold){ ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 18; }
-    if(imgOK.bt) ctx.drawImage(img.bt, -sz/2, -sz/2, sz, sz);
+    else if(stone){ ctx.shadowColor = '#5fa8ff'; ctx.shadowBlur = 14; }
+    if(stone) ctx.drawImage(img.st, -sz/2, -sz/2, sz, sz);
+    else if(imgOK.bt) ctx.drawImage(img.bt, -sz/2, -sz/2, sz, sz);
     else { ctx.fillStyle = n.gold ? '#ffd23f' : '#59b56f'; ctx.beginPath(); ctx.arc(0,0,sz*0.42,0,6.3); ctx.fill(); }
     ctx.restore(); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
   }
@@ -857,7 +902,7 @@ function startGame(){
   score = 0; combo = 0; maxCombo = 0; hp = 70; failed = false;
   cnt = {P:0,G:0,B:0,M:0}; maxScore = calcMax(notes);
   parts = []; texts = []; holdState = null; resetLanes(); buildKeyBar();
-  charB = 0; charV = 0; charMiss = 0; cdN = 3; cdT = performance.now();
+  charB = 0; charV = 0; charMiss = 0; cdN = 3; cdStart = performance.now();
   document.querySelectorAll('#keys .kb').forEach(k => k.classList.remove('on'));
   clearTimeout(kickTimer); el('kickScene').classList.remove('on');
   el('menu').classList.add('hidden'); el('result').classList.add('hidden');
@@ -865,23 +910,28 @@ function startGame(){
   state = 'count';
   if(!actx){ try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
   if(actx && actx.state === 'suspended') actx.resume();
-  bgm.currentTime = 0;
-  const pr = bgm.play();
-  if(pr && pr.catch) pr.catch(() => {                    // 瀏覽器擋下自動播放 → 回選單重試
-    state = 'menu'; bgm.currentTime = 0;
-    el('hud').classList.add('hidden'); el('menu').classList.remove('hidden');
-    el('loadTxt').innerHTML = '<span class="err">瀏覽器擋下了音樂播放，請再按一次「開 賣」。</span>';
-    syncMenu();
-  });
+  bgm.pause(); bgm.currentTime = 0;                        // 倒數期間先不進歌
   cdTick();
 }
 function cdTick(){
   if(state !== 'count') return;
-  const left = 3 - bgm.currentTime;
-  const n = Math.max(0, Math.min(3, Math.ceil(left)));
-  if(n <= 0){ state = 'play'; return; }
+  const left = 2.4 - (performance.now() - cdStart) / 1000;  // 3→2→1，各 0.8 秒
+  if(left <= 0){                                            // 倒數結束才真的起播，開頭音符才來得及按
+    cdN = 0;
+    bgm.currentTime = 0;
+    const pr = bgm.play();
+    if(pr && pr.catch) pr.catch(() => {                     // 瀏覽器擋下自動播放 → 回選單重試
+      state = 'menu'; bgm.currentTime = 0;
+      el('hud').classList.add('hidden'); el('menu').classList.remove('hidden');
+      el('loadTxt').innerHTML = '<span class="err">瀏覽器擋下了音樂播放，請再按一次「開 賣」。</span>';
+      syncMenu();
+      return;
+    });
+    state = 'play';
+    return;
+  }
+  const n = Math.max(0, Math.min(3, Math.ceil(left / 0.8)));
   if(n !== cdN){ cdN = n; tone(760, .08, 'square', .04); }
-  else if(left <= 0.02) cdN = 0;
   requestAnimationFrame(cdTick);
 }
 function endGame(done){
@@ -996,6 +1046,7 @@ function assignKey(raw){
 }
 function buildKeyBar(){
   const kb = el('keys'); kb.innerHTML = '';
+  kb.style.width = Math.round(playW) + 'px';                // 與畫布軌道同寬，按鈕才對得準
   const fs = NK >= 7 ? '11px' : '13px';
   keyList().forEach(k => {
     const d = document.createElement('div');
